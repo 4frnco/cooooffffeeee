@@ -1,31 +1,26 @@
-
 package com.example.p1
 
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.activity.viewModels // <-- 1. Import añadido
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.example.p1.ui.theme.P1Theme
 
 class MainActivity : ComponentActivity() {
+
+    // 2. Instancia del ViewModel añadida
+    private val coffeeViewModel: coffeeViewModel by viewModels()
+    private val model: coffeeViewModel by viewModels()
+    private var tiempoActivo: Long = 0L
+    private var tiempoPause: Long = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -33,73 +28,57 @@ class MainActivity : ComponentActivity() {
         setContent {
             P1Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greetings(modifier = Modifier.padding(innerPadding))
+                    // 3. Se le pasa el coffeeViewModel a IU()
+                    IU(
+                        model,
+                        modifier = Modifier.padding(innerPadding)
+                    )
                 }
             }
         }
+        Log.d("Estado", "OnCreate()")
     }
-}
 
-@Composable
-private fun Greetings(
-    modifier: Modifier = Modifier,
-    names: List<String> = listOf("☕ café solo", "☕ café largo", "🥛 café con leche", "🍵 capucchino", "☕ expresso")
-) {
-    Column(
-        modifier = modifier.padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "☕ Aurilla Peruanilla (Café - Bar) ☕",
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+    override fun onStart() {
+        super.onStart()
+        tiempoActivo = SystemClock.elapsedRealtime()
 
-        for (name in names) {
-            Greeting(name = name)
+        if (tiempoPause != 0L) {
+            val tiempoActual = SystemClock.elapsedRealtime()
+            val tiempoEnPausaSeg = (tiempoActual - tiempoPause) / 1000.0
+            Log.d("Estado", "2. onStart: La pantalla es visible nuevamente.")
+            Log.d("Tiempo", "La app estuvo pausada durante: $tiempoEnPausaSeg segundos")
+        } else {
+            Log.d("Estado", "2. onStart: La pantalla es visible por primera vez")
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-
-    var expanded by remember {
-        mutableStateOf(false)
+    override fun onResume() {
+        super.onResume()
+        Log.d("Estado", "OnResume()")
     }
 
-    val extraPadding = if (expanded) 48.dp else 0.dp
+    override fun onPause() {
+        super.onPause()
+        tiempoPause = SystemClock.elapsedRealtime()
 
-    Surface(
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(vertical = 4.dp, horizontal = 8.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(bottom = extraPadding)
-            ) {
-                Text(text = name)
-            }
-
-            ElevatedButton(
-                onClick = {
-                    expanded = !expanded
-                }
-            ) {
-                Text(if (expanded) "show less" else "show more")
-            }
+        if (tiempoActivo != 0L) {
+            val tiempoActual2 = SystemClock.elapsedRealtime()
+            val tiempoEnPausaSeg2 = (tiempoActual2 - tiempoActivo) / 1000.0
+            Log.d("Estado", "4. onPause: La pantalla perdió el foco")
+            Log.d("Tiempo", "La app estuvo activa durante: $tiempoEnPausaSeg2 segundos")
+        } else {
+            Log.d("Estado", "4. onPause: La pantalla perdió el foco por primera vez")
         }
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    P1Theme {
-        Greetings()
+    override fun onStop() {
+        super.onStop()
+        Log.d("Estado", "OnStop()")
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Log.d("Estado", "OnDestroy()")
     }
 }
